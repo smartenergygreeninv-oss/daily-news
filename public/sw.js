@@ -1,5 +1,5 @@
 // Offline support: app files from cache, news always fresh when online.
-const CACHE = 'daily-news-v3';
+const CACHE = 'daily-news-v4';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

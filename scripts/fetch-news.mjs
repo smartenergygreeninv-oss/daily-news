@@ -139,6 +139,49 @@ async function fetchSection(section) {
   return { id: section.id, name: section.name, lang: section.lang, items: unique.slice(0, PER_SECTION).map(({ pos, score, ...rest }) => rest) };
 }
 
+// ---- better pictures --------------------------------------------------------
+// Feed thumbnails are often tiny or missing. The article page's own share image
+// (og:image) is the large, editor-chosen photo, so use it for the stories on screen.
+async function pageImage(url) {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
+      redirect: 'follow',
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; daily-news-reader/1.0)', Accept: 'text/html' }
+    });
+    if (!res.ok) return null;
+    const html = (await res.text()).slice(0, 400000);
+    const tag = (name) => {
+      const re1 = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)["']`, 'i');
+      const re2 = new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${name}["']`, 'i');
+      return (html.match(re1) || html.match(re2) || [])[1];
+    };
+    let img = tag('og:image:secure_url') || tag('og:image') || tag('twitter:image') || tag('twitter:image:src');
+    if (!img) return null;
+    img = img.replace(/&amp;/g, '&');
+    img = new URL(img, url).href;
+    return /^https:\/\//.test(img) && !/logo|placeholder|default[-_]?(og|share)|blank\.gif/i.test(img) ? img : null;
+  } catch { return null; }
+}
+function upgradeThumb(u) {
+  // ask image services for a larger size when the feed links a small one
+  return u
+    ? u.replace(/(ichef\.bbci\.co\.uk\/(?:ace\/standard|news)\/)\d+\//, '$1976/')
+       .replace(/([?&](?:w|width))=\d+/i, '$1=1000')
+    : u;
+}
+async function improveImages(list) {
+  const queue = [...list];
+  const worker = async () => {
+    while (queue.length) {
+      const it = queue.shift();
+      const better = await pageImage(it.link);
+      it.image = better || upgradeThumb(it.image);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+}
+
 async function main() {
   console.log('Fetching news…');
   const sections = await Promise.all(SECTIONS.map(fetchSection));
@@ -157,6 +200,12 @@ async function main() {
   // top story: the most important Italy story of the day (see rankByImportance)
   const italy = sections.find((s) => s.id === 'italy')?.items || [];
   const top = italy[0] || sections.find((s) => s.items.length)?.items[0] || null;
+
+  // the stories visible on the dashboard: top story + first 6 of each section
+  const onScreen = new Set([top, ...sections.flatMap((s) => s.items.slice(0, 6))].filter(Boolean));
+  if (!FIXTURES) await improveImages([...onScreen]);
+  const withPics = [...onScreen].filter((it) => it.image).length;
+  console.log(`Pictures: ${withPics} of ${onScreen.size} stories on screen`);
 
   const data = { updated: new Date().toISOString(), top, sections };
   await mkdir(new URL('.', OUT), { recursive: true });
