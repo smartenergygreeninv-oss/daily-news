@@ -15,7 +15,7 @@ export const SECTIONS = [
     feeds: [
       { source: 'ANSA', url: 'https://www.ansa.it/sito/ansait_rss.xml' },
       { source: 'la Repubblica', url: 'https://www.repubblica.it/rss/homepage/rss2.0.xml' },
-      { source: 'Il Post', url: 'https://www.ilpost.it/feed/' }
+      { source: 'Il Fatto Quotidiano', url: 'https://www.ilfattoquotidiano.it/feed/' }
     ]
   },
   {
@@ -23,14 +23,14 @@ export const SECTIONS = [
     feeds: [
       { source: 'Politico Europe', url: 'https://www.politico.eu/feed/' },
       { source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/europe/rss.xml' },
-      { source: 'The Guardian', url: 'https://www.theguardian.com/world/europe-news/rss' }
+      { source: 'Euronews', url: 'https://www.euronews.com/rss?level=theme&name=news' }
     ]
   },
   {
     id: 'world', name: 'World', lang: 'en',
     feeds: [
       { source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
-      { source: 'The Guardian', url: 'https://www.theguardian.com/world/rss' },
+      { source: 'NPR', url: 'https://feeds.npr.org/1004/rss.xml' },
       { source: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' }
     ]
   },
@@ -38,7 +38,7 @@ export const SECTIONS = [
     id: 'economy', name: 'Economy', lang: 'en',
     feeds: [
       { source: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
-      { source: 'The Guardian', url: 'https://www.theguardian.com/business/rss' }
+      { source: 'CNBC', url: 'https://www.cnbc.com/id/10001147/device/rss/rss.html' }
     ]
   },
   {
@@ -46,14 +46,14 @@ export const SECTIONS = [
     feeds: [
       { source: 'The Verge', url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml' },
       { source: 'MIT Technology Review', url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed' },
-      { source: 'The Guardian', url: 'https://www.theguardian.com/technology/artificialintelligenceai/rss' }
+      { source: 'Ars Technica', url: 'https://arstechnica.com/ai/feed/' }
     ]
   },
   {
     id: 'health', name: 'Health', lang: 'en',
     feeds: [
       { source: 'BBC Health', url: 'https://feeds.bbci.co.uk/news/health/rss.xml' },
-      { source: 'The Guardian', url: 'https://www.theguardian.com/society/health/rss' }
+      { source: 'NPR Health', url: 'https://feeds.npr.org/1128/rss.xml' }
     ]
   },
   {
@@ -61,7 +61,7 @@ export const SECTIONS = [
     feeds: [
       { source: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/rss.xml' },
       { source: 'Football Italia', url: 'https://football-italia.net/feed/' },
-      { source: 'The Guardian', url: 'https://www.theguardian.com/football/rss' }
+      { source: 'Sky Sports', url: 'https://www.skysports.com/rss/12040' }
     ]
   }
 ];
