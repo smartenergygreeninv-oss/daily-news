@@ -151,7 +151,7 @@ function render() {
   }
   $('hero').innerHTML = hero;
   $('feed').innerHTML = feed;
-  $('updated').textContent = d ? `Updated ${ago(d.updated)}` : '';
+  $('updated').innerHTML = d ? `News updated ${ago(d.updated)} · refreshes every 30 min<br><a href="https://github.com/smartenergygreeninv-oss/daily-news/actions/workflows/news.yml" target="_blank" rel="noopener">Fetch fresh news now ›</a>` : '';
 }
 
 // ---- greeting and calendar ---------------------------------------------------
@@ -220,7 +220,10 @@ async function load(force) {
     state.data = await res.json();
     localStorage.setItem('lastNews', JSON.stringify(state.data));
   } catch {
-    if (!state.data) { try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {} }
+    if (!state.data) { // while the app is open, pick up each new batch of news by itself
+setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); } }, 5 * 60000);
+
+try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {} }
   } finally {
     $('refresh').classList.remove('spin');
     render();
@@ -237,8 +240,11 @@ document.addEventListener('click', (e) => {
 });
 $('refresh').addEventListener('click', () => { load(true); loadCal(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 20 * 60000) { load(true); loadCal(); }
+  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 5 * 60000) { load(true); loadCal(); }
 });
+
+// while the app is open, pick up each new batch of news by itself
+setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); } }, 5 * 60000);
 
 try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {}
 render();
