@@ -1,3 +1,4 @@
 node_modules/
 public/data/news.json
 public/data/cal.json
+public/data/markets.json

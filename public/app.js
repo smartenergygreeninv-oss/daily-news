@@ -115,6 +115,7 @@ function render() {
   $('title').textContent = state.view === 'today' ? greeting() : titles[state.view];
   $('cheer').textContent = state.view === 'today' ? 'You are amazing!!' : '';
   renderAgenda();
+  renderTicker();
 
   const showPills = state.view === 'today' && d;
   $('pills').style.display = showPills ? '' : 'none';
@@ -212,6 +213,28 @@ document.addEventListener('submit', async (e) => {
   await loadCal();
 });
 
+// ---- market ticker -------------------------------------------------------------
+let markets = null;
+async function loadMarkets() {
+  try {
+    const res = await fetch(`data/markets.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) { markets = await res.json(); localStorage.setItem('lastMarkets', JSON.stringify(markets)); }
+  } catch {}
+  renderTicker();
+}
+function renderTicker() {
+  const el = $('ticker');
+  if (state.view !== 'today' || !markets?.assets?.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  el.style.display = '';
+  const items = markets.assets.map((a) => {
+    const up = a.change >= 0;
+    const price = a.price.toLocaleString('en-US', { minimumFractionDigits: a.decimals, maximumFractionDigits: a.decimals });
+    return `<span class="tk"><b>${esc(a.label)}</b> ${price} <span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'}${Math.abs(a.change).toFixed(2)}%</span></span>`;
+  }).join('');
+  // one line that glides sideways like a stock ticker; the copy makes the loop seamless
+  el.innerHTML = `<div class="track">${items}<span aria-hidden="true" class="copy">${items}</span></div>`;
+}
+
 async function load(force) {
   $('refresh').classList.add('spin');
   try {
@@ -221,9 +244,10 @@ async function load(force) {
     localStorage.setItem('lastNews', JSON.stringify(state.data));
   } catch {
     if (!state.data) { // while the app is open, pick up each new batch of news by itself
-setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); } }, 5 * 60000);
+setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); loadMarkets(); } }, 5 * 60000);
 
-try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {} }
+try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {}
+try { markets = JSON.parse(localStorage.getItem('lastMarkets')); } catch {} }
   } finally {
     $('refresh').classList.remove('spin');
     render();
@@ -238,16 +262,18 @@ document.addEventListener('click', (e) => {
   const save = e.target.closest('[data-save]');
   if (save) { e.preventDefault(); toggleSave(rendered[+save.dataset.save]); }
 });
-$('refresh').addEventListener('click', () => { load(true); loadCal(); });
+$('refresh').addEventListener('click', () => { load(true); loadCal(); loadMarkets(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 5 * 60000) { load(true); loadCal(); }
+  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 5 * 60000) { load(true); loadCal(); loadMarkets(); }
 });
 
 // while the app is open, pick up each new batch of news by itself
-setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); } }, 5 * 60000);
+setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); loadMarkets(); } }, 5 * 60000);
 
 try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {}
+try { markets = JSON.parse(localStorage.getItem('lastMarkets')); } catch {}
 render();
 load(false);
 loadCal();
+loadMarkets();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
