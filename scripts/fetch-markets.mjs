@@ -56,7 +56,7 @@ async function main() {
   let previous = {};
   try { for (const a of JSON.parse(await readFile(OUT, 'utf8')).assets) previous[a.id] = a; } catch {}
   const assets = await Promise.all(ASSETS.map(async (a) => {
-    const sources = [['CoinGecko', gecko, a.gecko], ['Yahoo', yahoo, a.yahoo], ['Yahoo 2', yahoo2, a.yahoo], ['CNBC', cnbc, a.cnbc]];
+    const sources = [['CoinGecko', gecko, a.gecko], ['CNBC', cnbc, a.cnbc], ['Yahoo', yahoo, a.yahoo], ['Yahoo 2', yahoo2, a.yahoo]];
     for (const [name, fn, sym] of sources.filter(([, , sym]) => sym)) {
       try { const q = await fn(sym); console.log(`  ✓ ${a.label}: ${q.price.toFixed(2)} (${q.change.toFixed(2)}%) via ${name}`); return { id: a.id, label: a.label, decimals: a.decimals, ...q }; }
       catch (e) { console.warn(`  ! ${a.label} via ${name}: ${e.message}`); }
