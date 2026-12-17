@@ -3,14 +3,6 @@
 // Every other section uses English-language sources, so the app reads in English.
 export const SECTIONS = [
   {
-    id: 'milano', name: 'Milano', lang: 'it',
-    feeds: [
-      { source: 'Il Giorno', url: 'https://www.ilgiorno.it/rss/milano' },
-      { source: 'MilanoToday', url: 'https://www.milanotoday.it/rss' },
-      { source: 'ANSA Lombardia', url: 'https://www.ansa.it/lombardia/notizie/lombardia_rss.xml' }
-    ]
-  },
-  {
     id: 'italy', name: 'Italy', lang: 'it',
     feeds: [
       { source: 'ANSA', url: 'https://www.ansa.it/sito/ansait_rss.xml' },
@@ -32,6 +24,14 @@ export const SECTIONS = [
       { source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
       { source: 'NPR', url: 'https://feeds.npr.org/1004/rss.xml' },
       { source: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' }
+    ]
+  },
+  {
+    id: 'milano', name: 'Milano', lang: 'it',
+    feeds: [
+      { source: 'Il Giorno', url: 'https://www.ilgiorno.it/rss/milano' },
+      { source: 'MilanoToday', url: 'https://www.milanotoday.it/rss' },
+      { source: 'ANSA Lombardia', url: 'https://www.ansa.it/lombardia/notizie/lombardia_rss.xml' }
     ]
   },
   {
