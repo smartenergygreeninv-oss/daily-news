@@ -48,8 +48,9 @@ export const SECTIONS = [
       { source: 'QualEnergia', url: 'https://www.qualenergia.it/feed/' },
       { source: 'Rinnovabili.it', url: 'https://www.rinnovabili.it/feed/' },
       { source: 'pv magazine Italia', url: 'https://www.pv-magazine.it/feed/' },
-      { source: 'ANSA Energia', url: 'https://www.ansa.it/canale_ambiente/notizie/energia/energia_rss.xml' },
-      { source: 'Infrastrutture & Trasporti', url: 'https://www.ansa.it/canale_motori/notizie/infrastrutture/infrastrutture_rss.xml' }
+      { source: 'Energia Oltre', url: 'https://energiaoltre.it/feed/' },
+      { source: 'Ferrovie.Info', url: 'https://www.ferrovie.info/index.php/it/?format=feed&type=rss' },
+      { source: 'Ingenio', url: 'https://www.ingenio-web.it/feed' }
     ]
   },
   {
