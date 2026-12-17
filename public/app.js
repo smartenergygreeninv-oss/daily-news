@@ -6,6 +6,7 @@ const LOOK = {
   europe:  { color: '#1D4ED8', deep: '#1E3A8A', tint: '#E8EEFC', icon: 'M12 3l1.5 3L17 6.5 14.5 9l.6 3.5L12 11l-3.1 1.5.6-3.5L7 6.5 10.5 6z M5 17h14M7 21h10' },
   world:   { color: '#0F766E', deep: '#134E4A', tint: '#E3F4F2', icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
   economy: { color: '#A16207', deep: '#713F12', tint: '#FBF3DF', icon: 'M4 20h16M6 16l4-5 3 3 5-7M14 7h4v4' },
+  energy:  { color: '#0369A1', deep: '#0C4A6E', tint: '#E0F2FE', icon: 'M13 2L4 14h7l-1 8 9-12h-7z' },
   ai:      { color: '#7C3AED', deep: '#4C1D95', tint: '#F1EAFD', icon: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4M10 10h4v4h-4z' },
   health:  { color: '#BE185D', deep: '#831843', tint: '#FCE7F1', icon: 'M12 20s-8-4.5-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 10-8 10M8 12h2l1-2 2 4 1-2h2' },
   sport:   { color: '#C2410C', deep: '#7C2D12', tint: '#FDEFE6', icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7l4 3-1.5 5h-5L8 10z' }

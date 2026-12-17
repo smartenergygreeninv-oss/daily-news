@@ -1,5 +1,5 @@
 // News sources per section.
-// Milano and Italy use Italian-language sources: their articles stay in Italian.
+// Milano, Italy and Energy (Italian renewables and infrastructure) use Italian-language sources: their articles stay in Italian.
 // Every other section uses English-language sources, so the app reads in English.
 export const SECTIONS = [
   {
@@ -39,6 +39,17 @@ export const SECTIONS = [
     feeds: [
       { source: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
       { source: 'CNBC', url: 'https://www.cnbc.com/id/10001147/device/rss/rss.html' }
+    ]
+  },
+  {
+    id: 'energy', name: 'Energy', lang: 'it',
+    // renewable energy and infrastructure in Italy (Italian sources, kept in Italian)
+    feeds: [
+      { source: 'QualEnergia', url: 'https://www.qualenergia.it/feed/' },
+      { source: 'Rinnovabili.it', url: 'https://www.rinnovabili.it/feed/' },
+      { source: 'pv magazine Italia', url: 'https://www.pv-magazine.it/feed/' },
+      { source: 'ANSA Energia', url: 'https://www.ansa.it/canale_ambiente/notizie/energia/energia_rss.xml' },
+      { source: 'Infrastrutture & Trasporti', url: 'https://www.ansa.it/canale_motori/notizie/infrastrutture/infrastrutture_rss.xml' }
     ]
   },
   {
