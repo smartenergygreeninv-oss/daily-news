@@ -1,0 +1,14 @@
+{
+  "name": "daily-news",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal daily news app: Milano, Italy, Europe, World, Economy, AI, Health, Sport.",
+  "scripts": {
+    "fetch": "node scripts/fetch-news.mjs",
+    "serve": "npx --yes http-server public -p 8080 -c-1"
+  },
+  "dependencies": {
+    "rss-parser": "^3.13.0"
+  }
+}
