@@ -125,9 +125,9 @@ async function main() {
     }
   }
 
-  // top story: the newest Milano story with a picture, else the newest Milano or Italy story
-  const local = [...(sections.find((s) => s.id === 'milano')?.items || []), ...(sections.find((s) => s.id === 'italy')?.items || [])];
-  const top = local.find((it) => it.image) || local[0] || sections.find((s) => s.items.length)?.items[0] || null;
+  // top story: the newest Italy story with a picture, else the newest Italy story
+  const italy = sections.find((s) => s.id === 'italy')?.items || [];
+  const top = italy.find((it) => it.image) || italy[0] || sections.find((s) => s.items.length)?.items[0] || null;
 
   const data = { updated: new Date().toISOString(), top, sections };
   await mkdir(new URL('.', OUT), { recursive: true });

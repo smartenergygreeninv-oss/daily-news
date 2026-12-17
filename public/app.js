@@ -56,7 +56,7 @@ function artBlock(item, sectionId, extra = '') {
 function lang(item) { return item.lang === 'it' ? ' lang="it"' : ''; }
 
 function heroHtml(item) {
-  const sid = item.section || 'milano';
+  const sid = item.section || 'italy';
   return `<a class="hero" style="${vars(sid)}" href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener">
     ${artBlock(item, sid, `<span class="badge">TOP STORY · ${esc((sectionName(sid) || '').toUpperCase())}</span>`)}
     <div class="body">
@@ -127,7 +127,7 @@ function render() {
     feed = `<div class="empty"><b>Loading the news…</b>If this takes long, check your connection.</div>`;
   } else if (state.view === 'today') {
     if (state.tab === 'all') {
-      if (d.top) hero = heroHtml({ ...d.top, section: d.sections.find((s) => s.items.some((i) => i.link === d.top.link))?.id || 'milano' });
+      if (d.top) hero = heroHtml({ ...d.top, section: d.sections.find((s) => s.items.some((i) => i.link === d.top.link))?.id || 'italy' });
       // skip the top story inside its own section
       feed = d.sections.map((s) => sectionHtml({ ...s, items: s.items.filter((i) => i.link !== d.top?.link) }, false)).join('');
     } else {
