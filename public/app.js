@@ -67,13 +67,16 @@ function heroHtml(item) {
 }
 function leadHtml(item, sid) {
   const idx = track(item, sid);
+  const img = safeUrl(item.image);
   return `<article class="lead" style="${vars(sid)}">
-    ${safeUrl(item.image) ? `<a href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener" tabindex="-1">${artBlock(item, sid)}</a>` : ''}
-    <div class="body">
-      <div class="src"><span class="l">${esc(item.source)} ${itBadge(item)}</span>${saveBtn(item, idx)}</div>
-      <a href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener"><h4${lang(item)}>${esc(item.title)}</h4></a>
+    <a class="txt" href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener">
+      <div class="src">${esc(item.source)} ${itBadge(item)}</div>
+      <h4${lang(item)}>${esc(item.title)}</h4>
       <div class="meta">${ago(item.time)}</div>
-    </div></article>`;
+    </a>
+    <div class="pic">${icon(sid)}${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
+    ${saveBtn(item, idx)}
+  </article>`;
 }
 function rowHtml(item, sid) {
   const idx = track(item, sid);
