@@ -19,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +33,7 @@ jobs:
           mkdir -p public/data
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/news.json" -o public/data/news.json || true
       - name: Fetch the news
+        timeout-minutes: 5
         run: npm run fetch
       - uses: actions/upload-pages-artifact@v3
         with:

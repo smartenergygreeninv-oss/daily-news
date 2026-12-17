@@ -56,7 +56,14 @@ async function loadFeed(feed) {
     try { return await parser.parseString(await readFile(`${FIXTURES}/${name}`, 'utf8')); }
     catch { return { items: [] }; }
   }
-  return parser.parseURL(feed.url);
+  // native fetch with a hard time limit, so one slow site can't hang the whole run
+  const res = await fetch(feed.url, {
+    signal: AbortSignal.timeout(20000),
+    redirect: 'follow',
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; daily-news-reader/1.0)', Accept: 'application/rss+xml, application/xml, text/xml, */*' }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parser.parseString(await res.text());
 }
 
 async function fetchSection(section) {
@@ -105,8 +112,7 @@ async function fetchSection(section) {
 
 async function main() {
   console.log('Fetching news…');
-  const sections = [];
-  for (const s of SECTIONS) sections.push(await fetchSection(s));
+  const sections = await Promise.all(SECTIONS.map(fetchSection));
 
   let previous = null;
   try { previous = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
@@ -131,4 +137,4 @@ async function main() {
   if (!total) process.exitCode = 1;
 }
 
-main();
+main().then(() => process.exit()).catch((e) => { console.error(e); process.exit(1); });
