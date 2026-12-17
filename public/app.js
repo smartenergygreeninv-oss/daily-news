@@ -68,7 +68,7 @@ function heroHtml(item) {
 function leadHtml(item, sid) {
   const idx = track(item, sid);
   return `<article class="lead" style="${vars(sid)}">
-    <a href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener">${artBlock(item, sid)}</a>
+    ${safeUrl(item.image) ? `<a href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener" tabindex="-1">${artBlock(item, sid)}</a>` : ''}
     <div class="body">
       <div class="src"><span class="l">${esc(item.source)} ${itBadge(item)}</span>${saveBtn(item, idx)}</div>
       <a href="${esc(safeUrl(item.link))}" target="_blank" rel="noopener"><h4${lang(item)}>${esc(item.title)}</h4></a>
@@ -92,12 +92,12 @@ function sectionName(id) { return state.data?.sections.find((s) => s.id === id)?
 
 function sectionHtml(s, full) {
   if (!s.items.length) return '';
-  const items = full ? s.items : s.items.slice(0, 3);
+  const items = full ? s.items : s.items.slice(0, 5);
   return `<section style="${vars(s.id)}">
     <div class="shead"><div class="name"><div class="chip">${icon(s.id)}</div><h3>${esc(s.name)}</h3></div>
       ${full ? '' : `<button class="seeall" data-tab="${s.id}">See all ›</button>`}</div>
     ${leadHtml(items[0], s.id)}
-    ${items.slice(1).map((it) => rowHtml(it, s.id)).join('')}
+    ${items.length > 1 ? `<div class="list">${items.slice(1).map((it) => rowHtml(it, s.id)).join('')}</div>` : ''}
   </section>`;
 }
 
@@ -138,7 +138,7 @@ function render() {
     feed = `<div class="grid">${d.sections.map((s) => `<button class="tile" style="${vars(s.id)}" data-tab="${s.id}">${icon(s.id)}${esc(s.name)}</button>`).join('')}</div>`;
   } else if (state.view === 'saved') {
     feed = state.saved.length
-      ? `<section>${state.saved.map((it) => rowHtml(it, it.section || 'world')).join('')}</section>`
+      ? `<section><div class="list">${state.saved.map((it) => rowHtml(it, it.section || 'world')).join('')}</div></section>`
       : `<div class="empty"><b>Nothing saved yet</b>Tap the bookmark on any story to keep it here.</div>`;
   } else if (state.view === 'alerts') {
     feed = `<div class="empty"><b>Notifications are coming</b>Soon you'll be able to get the top stories sent straight to your phone.</div>`;

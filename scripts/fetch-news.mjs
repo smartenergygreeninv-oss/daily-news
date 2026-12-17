@@ -66,6 +66,37 @@ async function loadFeed(feed) {
   return parser.parseString(await res.text());
 }
 
+// ---- importance ranking ---------------------------------------------------
+// A story matters more when (1) several different outlets are covering it,
+// (2) the outlets put it near the top of their feed, and (3) it is recent.
+const STOP = new Set(('the and for with that this from have has are was were will into after over about than what when where who why how they their them more most just also says said news live '
+  + 'della delle degli dello dalla dalle nella nelle sono come anche alla alle allo agli dopo prima dove quando oggi ecco perché questo questa quella sulla sulle tutto tutti ancora contro').split(' '));
+const words = (t) => new Set(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w)));
+function similar(a, b) {
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return shared >= 2 && shared / Math.min(a.size, b.size) >= 0.4;
+}
+function rankByImportance(items) {
+  const bags = items.map((it) => words(it.title));
+  const now = Date.now();
+  items.forEach((it, i) => {
+    const outlets = new Set();
+    items.forEach((other, j) => { if (i !== j && other.source !== it.source && similar(bags[i], bags[j])) outlets.add(other.source); });
+    const ageH = (now - Date.parse(it.time)) / 3600e3;
+    const fresh = ageH < 6 ? 1 : ageH < 12 ? 0.6 : ageH < 24 ? 0.3 : 0;
+    const placement = Math.max(0, 1 - it.pos / 8);   // top 8 of a feed count
+    it.score = 3 * outlets.size + 2 * placement + 1.5 * fresh + (it.image ? 0.3 : 0);
+  });
+  items.sort((a, b) => b.score - a.score || b.time.localeCompare(a.time));
+  // the same event twice in a row looks repetitive: push near-duplicates of a higher story down
+  let moves = 0;
+  for (let i = 1; i < Math.min(items.length, 6) && moves < items.length; i++) {
+    const bag = words(items[i].title);
+    if (items.slice(0, i).some((prev) => similar(words(prev.title), bag))) { items.push(items.splice(i--, 1)[0]); moves++; }
+  }
+}
+
 async function fetchSection(section) {
   const cutoff = Date.now() - MAX_AGE_HOURS * 3600e3;
   const results = await Promise.allSettled(section.feeds.map(loadFeed));
@@ -76,12 +107,12 @@ async function fetchSection(section) {
       console.warn(`  ! ${section.name} / ${feed.source}: ${r.reason?.message || r.reason}`);
       return;
     }
-    for (const it of r.value.items || []) {
+    (r.value.items || []).forEach((it, pos) => {
       const title = clean(it.title);
       const link = it.link || it.guid;
-      if (!title || !link || !/^https?:/.test(link)) continue;
+      if (!title || !link || !/^https?:/.test(link)) return;
       const time = Date.parse(it.isoDate || it.pubDate || '') || Date.now();
-      if (time < cutoff) continue;
+      if (time < cutoff) return;
       items.push({
         title,
         summary: clean(it.contentSnippet || it.summary || it.content || '').slice(0, 280),
@@ -89,14 +120,14 @@ async function fetchSection(section) {
         source: feed.source,
         time: new Date(time).toISOString(),
         image: pickImage(it),
-        lang: section.lang
+        lang: section.lang,
+        pos  // position in the source's own feed: editors list their main stories first
       });
-    }
+    });
     console.log(`  ✓ ${section.name} / ${feed.source}: ${r.value.items?.length || 0} items`);
   });
 
-  // newest first, drop duplicate titles, mix sources so one feed doesn't dominate
-  items.sort((a, b) => b.time.localeCompare(a.time));
+  // drop duplicate titles
   const seen = new Set();
   const unique = items.filter((it) => {
     const key = it.title.toLowerCase().replace(/[^a-z0-9à-ù]+/g, '').slice(0, 60);
@@ -104,10 +135,8 @@ async function fetchSection(section) {
     seen.add(key);
     return true;
   });
-  // prefer a story with a picture as the section's lead
-  const leadIdx = unique.slice(0, 4).findIndex((it) => it.image);
-  if (leadIdx > 0) unique.unshift(unique.splice(leadIdx, 1)[0]);
-  return { id: section.id, name: section.name, lang: section.lang, items: unique.slice(0, PER_SECTION) };
+  rankByImportance(unique);
+  return { id: section.id, name: section.name, lang: section.lang, items: unique.slice(0, PER_SECTION).map(({ pos, score, ...rest }) => rest) };
 }
 
 async function main() {
@@ -125,9 +154,9 @@ async function main() {
     }
   }
 
-  // top story: the newest Italy story with a picture, else the newest Italy story
+  // top story: the most important Italy story of the day (see rankByImportance)
   const italy = sections.find((s) => s.id === 'italy')?.items || [];
-  const top = italy.find((it) => it.image) || italy[0] || sections.find((s) => s.items.length)?.items[0] || null;
+  const top = italy[0] || sections.find((s) => s.items.length)?.items[0] || null;
 
   const data = { updated: new Date().toISOString(), top, sections };
   await mkdir(new URL('.', OUT), { recursive: true });
