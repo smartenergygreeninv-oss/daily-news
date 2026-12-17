@@ -8,7 +8,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .masthead{background:var(--night);color:#fff;padding-bottom:16px;border-radius:0 0 28px 28px}
 .top{padding:calc(20px + env(safe-area-inset-top)) 20px 6px;display:flex;justify-content:space-between;align-items:flex-end;max-width:720px;margin:0 auto}
 .date{font-size:13px;font-weight:700;color:#F87171;text-transform:uppercase;letter-spacing:.08em}
-h1{margin:2px 0 0;font-size:34px;line-height:1;font-weight:900;letter-spacing:-.03em}
+h1{margin:2px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.03em}
 .refresh{width:44px;height:44px;border-radius:22px;border:none;background:#fff;color:var(--night);display:grid;place-items:center}
 .refresh svg{width:22px;height:22px}
 .refresh.spin svg{animation:spin .8s linear infinite}
@@ -71,3 +71,17 @@ h3{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em}
 .tabbar button svg{width:24px;height:24px}
 .tabbar button.on{color:#F87171;font-weight:700}
 @media (prefers-reduced-motion: reduce){.refresh.spin svg{animation:none}}
+.cheer{font-size:15px;font-weight:700;color:#F87171;margin-top:4px}
+#agenda{max-width:720px;margin:0 auto;padding:10px 16px 0}
+.agenda{background:#1F1F25;border-radius:14px;padding:6px 14px}
+.ev{display:flex;gap:12px;align-items:baseline;padding:6px 0;font-size:14px;line-height:1.3}
+.ev+.ev{border-top:1px solid #2E2E36}
+.ev .t{flex:none;width:52px;font-weight:700;color:#F87171;font-variant-numeric:tabular-nums;font-size:13px}
+.ev .n{flex:1;min-width:0;color:#F4F4F5;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .w{color:#A1A1AA;font-weight:500}
+.agenda .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;color:#A1A1AA;text-transform:uppercase;padding:6px 0 2px}
+.unlock{display:flex;gap:8px;align-items:center;padding:6px 0}
+.unlock label{font-size:13px;color:#D4D4D8;flex:none}
+.unlock input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid #3F3F46;background:#0B0B0F;color:#fff;padding:0 10px;font:inherit;font-size:14px}
+.unlock button{height:36px;border:none;border-radius:10px;background:#fff;color:#0B0B0F;font-weight:700;padding:0 12px}
+.agenda .err{color:#FCA5A5;font-size:12px;padding-bottom:6px}

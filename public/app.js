@@ -112,7 +112,9 @@ function render() {
   $('date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
   const titles = { today: 'Today', sections: 'Sections', saved: 'Saved', alerts: 'Alerts' };
-  $('title').textContent = titles[state.view];
+  $('title').textContent = state.view === 'today' ? greeting() : titles[state.view];
+  $('cheer').textContent = state.view === 'today' ? 'You are amazing!!' : '';
+  renderAgenda();
 
   const showPills = state.view === 'today' && d;
   $('pills').style.display = showPills ? '' : 'none';
@@ -152,6 +154,64 @@ function render() {
   $('updated').textContent = d ? `Updated ${ago(d.updated)}` : '';
 }
 
+// ---- greeting and calendar ---------------------------------------------------
+function romeHour() { return +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); }
+function greeting() {
+  const h = romeHour();
+  return h >= 5 && h < 12 ? 'Good morning, Nico!' : h >= 12 && h < 18 ? 'Good afternoon, Nico!' : 'Good evening, Nico!';
+}
+const cal = { box: null, events: null, error: '' };
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function decryptCal(box, pass) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(box.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(box.iv) }, key, b64(box.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function loadCal() {
+  try {
+    const res = await fetch(`data/cal.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) { cal.box = null; return renderAgenda(); }
+    cal.box = await res.json();
+    const pass = localStorage.getItem('calKey');
+    if (pass) {
+      try { cal.events = (await decryptCal(cal.box, pass)).events; cal.error = ''; }
+      catch { cal.events = null; cal.error = 'The passphrase didn’t work. Please type it again.'; localStorage.removeItem('calKey'); }
+    }
+  } catch { /* offline: keep what we had */ }
+  renderAgenda();
+}
+const romeDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(d);
+const hhmm = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+function renderAgenda() {
+  const el = $('agenda');
+  if (state.view !== 'today' || !cal.box) { el.innerHTML = ''; return; }
+  if (!cal.events) {
+    el.innerHTML = `<div class="agenda"><form class="unlock" id="unlock">
+      <label for="calpass">Calendar</label>
+      <input id="calpass" type="password" autocomplete="current-password" placeholder="Passphrase">
+      <button type="submit">Unlock</button></form>${cal.error ? `<div class="err">${esc(cal.error)}</div>` : ''}</div>`;
+    return;
+  }
+  const now = Date.now(), today = romeDay(new Date()), tomorrow = romeDay(new Date(now + 864e5));
+  const upcoming = (day) => cal.events.filter((e) => romeDay(new Date(e.start)) === day || (e.allDay && e.start.slice(0, 10) === day))
+    .filter((e) => e.allDay || !e.end || Date.parse(e.end) > now);
+  let list = upcoming(today), label = 'Today';
+  if (!list.length) { list = upcoming(tomorrow); label = 'Tomorrow'; }
+  const rows = list.slice(0, 3).map((e) => `<div class="ev"><span class="t">${e.allDay ? 'All day' : hhmm(e.start)}</span>
+    <span class="n">${esc(e.title)}${e.where ? ` <span class="w">· ${esc(e.where)}</span>` : ''}</span></div>`).join('');
+  const more = list.length > 3 ? `<div class="ev"><span class="t"></span><span class="n w">+${list.length - 3} more</span></div>` : '';
+  el.innerHTML = `<div class="agenda"><div class="lbl">${label}</div>${rows || '<div class="ev"><span class="n w">Nothing on your calendar. Enjoy!</span></div>'}${more}</div>`;
+}
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'unlock') return;
+  e.preventDefault();
+  const pass = $('calpass').value.trim();
+  if (!pass) return;
+  localStorage.setItem('calKey', pass);
+  await loadCal();
+});
+
 async function load(force) {
   $('refresh').classList.add('spin');
   try {
@@ -175,12 +235,13 @@ document.addEventListener('click', (e) => {
   const save = e.target.closest('[data-save]');
   if (save) { e.preventDefault(); toggleSave(rendered[+save.dataset.save]); }
 });
-$('refresh').addEventListener('click', () => load(true));
+$('refresh').addEventListener('click', () => { load(true); loadCal(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 20 * 60000) load(true);
+  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 20 * 60000) { load(true); loadCal(); }
 });
 
 try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {}
 render();
 load(false);
+loadCal();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

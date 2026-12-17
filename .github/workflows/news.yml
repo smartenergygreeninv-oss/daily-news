@@ -35,6 +35,12 @@ jobs:
       - name: Fetch the news
         timeout-minutes: 5
         run: npm run fetch
+      - name: Read the calendar (encrypted, only if set up)
+        timeout-minutes: 2
+        env:
+          CAL_ICS_URL: ${{ secrets.CAL_ICS_URL }}
+          CAL_KEY: ${{ secrets.CAL_KEY }}
+        run: node scripts/fetch-calendar.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
