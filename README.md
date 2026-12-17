@@ -12,10 +12,10 @@ The app is in English. Milano and Italy stories come from Italian newspapers and
 - `public/` is the app itself: a web app you add to your phone's Home Screen. It opens full screen and works offline with the last news it loaded.
 - `.github/workflows/news.yml` runs every 30 minutes on GitHub: it fetches fresh news and publishes the app on GitHub Pages.
 
-## Install on iPhone
+## Install on your phone
 
-1. Open the app's address in **Safari**.
-2. Tap **Share**, then **Add to Home Screen**.
+- **Android:** open the app's address in **Chrome**, tap the **⋮** menu, then **Install app** (or **Add to Home screen**).
+- **iPhone:** open it in **Safari**, tap **Share**, then **Add to Home Screen**.
 
 ## Run locally
 
