@@ -114,6 +114,7 @@ function render() {
   const titles = { today: 'Today', sections: 'Sections', saved: 'Saved', alerts: 'Alerts' };
   $('title').textContent = state.view === 'today' ? greeting() : titles[state.view];
   $('cheer').textContent = state.view === 'today' ? 'You are amazing!!' : '';
+  renderIdea();
   renderAgenda();
   renderTicker();
   renderMatch();
@@ -154,6 +155,26 @@ function render() {
   $('hero').innerHTML = hero;
   $('feed').innerHTML = feed;
   $('updated').innerHTML = d ? `News updated ${ago(d.updated)} · refreshes every 30 min<br><a href="https://github.com/smartenergygreeninv-oss/daily-news/actions/workflows/news.yml" target="_blank" rel="noopener">Fetch fresh news now ›</a>` : '';
+}
+
+// ---- today's discovery ----------------------------------------------------------
+// discovery.json holds the day's discovery from Nicola's Iday app
+let discovery = null, ideaOpen = false;
+async function loadDiscovery() {
+  try {
+    const res = await fetch(`discovery.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) discovery = await res.json();
+  } catch {}
+  renderIdea();
+}
+function renderIdea() {
+  const btn = $('idea'), more = $('ideatext'), on = state.view === 'today' && !!discovery?.title;
+  btn.hidden = !on;
+  more.hidden = !on || !ideaOpen;
+  if (!on) return;
+  btn.setAttribute('aria-expanded', ideaOpen);
+  btn.innerHTML = `<small>${discovery.date === romeDay(new Date()) ? 'Today’s discovery' : 'Latest discovery'}</small><b>${esc(discovery.title)}</b>`;
+  more.innerHTML = `${esc(discovery.text)} <span>${esc(discovery.subject)} · ${esc(discovery.source)}</span>`;
 }
 
 // ---- greeting and calendar ---------------------------------------------------
@@ -330,7 +351,7 @@ async function load(force) {
     localStorage.setItem('lastNews', JSON.stringify(state.data));
   } catch {
     if (!state.data) { // while the app is open, pick up each new batch of news by itself
-setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); loadMarkets(); } }, 5 * 60000);
+setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); loadMarkets(); loadDiscovery(); } }, 5 * 60000);
 
 try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {}
 try { markets = JSON.parse(localStorage.getItem('lastMarkets')); } catch {} }
@@ -341,6 +362,7 @@ try { markets = JSON.parse(localStorage.getItem('lastMarkets')); } catch {} }
 }
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('#idea')) { ideaOpen = !ideaOpen; renderIdea(); return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { state.tab = tab.dataset.tab; state.view = 'today'; render(); window.scrollTo({ top: 0 }); return; }
   const view = e.target.closest('[data-view]');
@@ -348,16 +370,16 @@ document.addEventListener('click', (e) => {
   const save = e.target.closest('[data-save]');
   if (save) { e.preventDefault(); toggleSave(rendered[+save.dataset.save]); }
 });
-$('refresh').addEventListener('click', () => { load(true); loadCal(); loadMarkets(); loadMatch(); });
+$('refresh').addEventListener('click', () => { load(true); loadCal(); loadMarkets(); loadMatch(); loadDiscovery(); });
 document.addEventListener('visibilitychange', () => {   // check the score at once on return, rest while in the background
   if (document.visibilityState === 'visible') loadMatch(); else clearTimeout(match.timer);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 5 * 60000) { load(true); loadCal(); loadMarkets(); }
+  if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 5 * 60000) { load(true); loadCal(); loadMarkets(); loadDiscovery(); }
 });
 
 // while the app is open, pick up each new batch of news by itself
-setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); loadMarkets(); } }, 5 * 60000);
+setInterval(() => { if (document.visibilityState === 'visible') { load(true); loadCal(); loadMarkets(); loadDiscovery(); } }, 5 * 60000);
 
 try { state.data = JSON.parse(localStorage.getItem('lastNews')); } catch {}
 try { markets = JSON.parse(localStorage.getItem('lastMarkets')); } catch {}
@@ -366,6 +388,7 @@ load(false);
 loadCal();
 loadMarkets();
 loadMatch();
+loadDiscovery();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => reg.update());
   // when a new version of the app arrives, switch to it straight away
