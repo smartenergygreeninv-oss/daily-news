@@ -6,10 +6,10 @@ button{font-family:inherit;cursor:pointer}
 a{color:inherit;text-decoration:none}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .masthead{background:var(--night);color:#fff;padding-bottom:16px;border-radius:0 0 28px 28px}
-.top{padding:calc(20px + env(safe-area-inset-top)) 20px 6px;display:flex;justify-content:space-between;align-items:flex-end;max-width:720px;margin:0 auto}
+.top{padding:calc(20px + env(safe-area-inset-top)) 20px 6px;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:4px 14px;align-items:center;max-width:720px;margin:0 auto}
 .date{font-size:13px;font-weight:700;color:#F87171;text-transform:uppercase;letter-spacing:.08em}
-h1{margin:2px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.03em}
-.refresh{width:44px;height:44px;border-radius:22px;border:none;background:#fff;color:var(--night);display:grid;place-items:center}
+h1{margin:0;font-size:28px;line-height:1;font-weight:900;letter-spacing:-.03em}
+.refresh{justify-self:end;width:44px;height:44px;border-radius:22px;border:none;background:#fff;color:var(--night);display:grid;place-items:center}
 .refresh svg{width:22px;height:22px}
 .refresh.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -107,3 +107,11 @@ h3{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em}
 .ms small{font-size:13px;font-weight:700;color:#D4D4D8}
 .mgoals{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:4px;font-size:11px;line-height:1.35;color:#D4D4D8}
 .mgoals span:first-child{text-align:right}
+.idea{align-self:stretch;border:none;border-radius:14px;background:#FFD23F;color:#0B0B0F;padding:8px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.idea small{font-size:11px;font-weight:600}
+.idea b{font-size:15px;line-height:1.2;font-weight:800}
+.idea[hidden]{display:none}
+.ideatext{grid-column:1/-1;margin:8px 0 0;font-size:14px;line-height:1.4;color:#F4F4F5}
+.ideatext span{display:block;margin-top:4px;font-size:12px;color:#A1A1AA}
+.date{white-space:nowrap}
+.top:has(.idea:not([hidden])) h1{font-size:clamp(18px,5.9vw,28px);line-height:1.1}

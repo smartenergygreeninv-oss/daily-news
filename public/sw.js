@@ -1,6 +1,6 @@
 // Offline support: app files from cache, news always fresh when online.
-const CACHE = 'daily-news-v9';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'daily-news-v10';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'discovery.json', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
