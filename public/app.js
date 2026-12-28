@@ -256,8 +256,9 @@ function showMatch(ev, now = Date.now()) {   // match day only: before, during a
   return start < now && now - start < 5 * 60 * MIN;
 }
 async function leagueMatch(league) {
-  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
-  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${day(-1)}-${day(1)}&limit=200`,
+  // ESPN files matches under the New York date, which also covers an evening match that runs past midnight in Rome
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');
+  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${day}&limit=200`,
     { cache: 'no-store', signal: AbortSignal.timeout(12000) });
   if (!res.ok) throw new Error(res.status);
   const mine = ((await res.json()).events || [])
