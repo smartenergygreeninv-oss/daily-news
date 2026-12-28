@@ -116,6 +116,7 @@ function render() {
   $('cheer').textContent = state.view === 'today' ? 'You are amazing!!' : '';
   renderAgenda();
   renderTicker();
+  renderMatch();
 
   const showPills = state.view === 'today' && d;
   $('pills').style.display = showPills ? '' : 'none';
@@ -235,6 +236,90 @@ function renderTicker() {
   el.innerHTML = `<div class="track">${items}<span aria-hidden="true" class="copy">${items}</span></div>`;
 }
 
+// ---- AC Milan match ------------------------------------------------------------
+// Read straight from ESPN's public scoreboard by the phone: the 30-minute news run is too slow for a live score.
+const MILAN = '103';   // AC Milan's team id at ESPN
+const MATCH_LEAGUES = {
+  'ita.1': 'Serie A', 'ita.coppa_italia': 'Coppa Italia', 'ita.super_cup': 'Supercoppa',
+  'uefa.europa': 'Europa League', 'uefa.champions': 'Champions League', 'uefa.europa.conf': 'Conference League',
+  'club.friendly': 'Friendly'
+};
+const MIN = 60000;
+const match = { ev: null, league: '', at: 0, timer: 0, run: 0 };
+const matchState = (ev) => ev?.status?.type?.state || 'pre';   // pre, in or post
+
+function showMatch(ev, now = Date.now()) {   // match day only: before, during and for a few hours after
+  if (!ev) return false;
+  const start = Date.parse(ev.date);
+  if (matchState(ev) === 'in') return true;
+  if (romeDay(new Date(start)) === romeDay(new Date(now))) return true;
+  return start < now && now - start < 5 * 60 * MIN;
+}
+async function leagueMatch(league) {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${day(-1)}-${day(1)}&limit=200`,
+    { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error(res.status);
+  const mine = ((await res.json()).events || [])
+    .map((e) => ({ ...e, ...e.competitions?.[0], date: e.date, status: e.competitions?.[0]?.status || e.status }))
+    .filter((e) => e.competitors?.some((c) => String(c.team?.id) === MILAN) && showMatch(e));
+  return mine.find((e) => matchState(e) === 'in') || mine[0] || null;
+}
+async function loadMatch() {
+  clearTimeout(match.timer);
+  const run = ++match.run;
+  // once today's match is known, only its own competition needs checking
+  const known = showMatch(match.ev) ? match.league : '';
+  const leagues = known ? [known] : Object.keys(MATCH_LEAGUES);
+  const found = await Promise.allSettled(leagues.map(leagueMatch));
+  if (run !== match.run) return;   // a newer check has started
+  const hit = found.findIndex((r) => r.value);
+  if (hit > -1) Object.assign(match, { ev: found[hit].value, league: leagues[hit], at: Date.now() });
+  else if (found.every((r) => r.status === 'fulfilled') || !showMatch(match.ev)) match.ev = null;   // on a failed check, keep the last score
+  renderMatch();
+  // every 30 seconds around and during the match, otherwise now and then
+  const st = matchState(match.ev), toStart = match.ev ? Date.parse(match.ev.date) - Date.now() : Infinity;
+  const failed = found.some((r) => r.status === 'rejected');
+  const wait = match.ev && (st === 'in' || (st === 'pre' && toStart < 10 * MIN)) ? MIN / 2
+    : st === 'pre' && match.ev ? Math.min(30 * MIN, toStart - 9 * MIN) : failed ? 5 * MIN : 30 * MIN;
+  if (document.visibilityState === 'visible') match.timer = setTimeout(loadMatch, wait);
+}
+function matchLabel(ev) {
+  const t = ev.status?.type || {}, st = matchState(ev);
+  if (/POSTPONED|CANCEL|ABANDONED|SUSPENDED|DELAYED/.test(t.name || '')) return { text: t.description || 'Postponed', off: st !== 'in' };
+  if (st === 'pre') return { text: ev.timeValid === false ? 'Today' : `Kick-off ${hhmm(ev.date)}`, off: true };
+  if (st === 'post') return { text: /PEN/.test(t.name || '') ? 'After penalties' : /AET|EXTRA/.test(t.name || '') ? 'After extra time' : 'Full time' };
+  return { text: /HALFTIME/.test(t.name || '') ? 'Half-time' : /SHOOTOUT/.test(t.name || '') ? 'Penalties' : ev.status?.displayClock || 'Live', live: true };
+}
+function scorers(ev, teamId) {
+  const by = new Map();
+  for (const d of ev.details || []) {
+    if (!d.scoringPlay || d.shootout || String(d.team?.id) !== teamId) continue;
+    const who = d.athletesInvolved?.[0]?.shortName || d.athletesInvolved?.[0]?.displayName || 'Goal';
+    const when = `${d.clock?.displayValue || ''}${d.penaltyKick ? ' (pen)' : ''}${d.ownGoal ? ' (og)' : ''}`;
+    by.set(who, [...(by.get(who) || []), when]);
+  }
+  return [...by].map(([who, when]) => `${who} ${when.join(', ')}`).join(' · ');
+}
+function renderMatch() {
+  const el = $('match'), ev = match.ev;
+  if (state.view !== 'today' || !showMatch(ev)) { el.innerHTML = ''; return; }
+  const home = ev.competitors.find((c) => c.homeAway === 'home') || ev.competitors[0];
+  const away = ev.competitors.find((c) => c !== home) || {};
+  const l = matchLabel(ev);
+  const name = (c) => (String(c.team?.id) === MILAN ? 'AC Milan' : c.team?.shortDisplayName || c.team?.displayName || '');
+  const logo = (c) => { const u = safeUrl(c.team?.logo); return u ? `<img src="${esc(u)}" alt="" onerror="this.remove()">` : ''; };
+  const pens = (c) => (c.shootoutScore != null ? `<small>(${esc(c.shootoutScore)})</small>` : '');
+  const goals = l.off ? ['', ''] : [home, away].map((c) => scorers(ev, String(c.team?.id)));
+  const old = l.live && Date.now() - match.at > 3 * MIN;   // connection lost: never pass an old score off as live
+  el.innerHTML = `<div class="match">
+    <div class="mtop"><span>${esc(MATCH_LEAGUES[match.league] || '')}</span><span class="${l.live && !old ? 'live' : ''}">${old ? `Score at ${hhmm(match.at)}` : esc(l.text)}</span></div>
+    <div class="mrow"><span class="mt home">${esc(name(home))}${logo(home)}</span>
+      <b class="ms">${l.off ? 'v' : `${esc(home.score ?? 0)}${pens(home)} – ${esc(away.score ?? 0)}${pens(away)}`}</b>
+      <span class="mt">${logo(away)}${esc(name(away))}</span></div>
+    ${goals.some(Boolean) ? `<div class="mgoals"><span>${esc(goals[0])}</span><span>${esc(goals[1])}</span></div>` : ''}</div>`;
+}
+
 async function load(force) {
   $('refresh').classList.add('spin');
   try {
@@ -262,7 +347,10 @@ document.addEventListener('click', (e) => {
   const save = e.target.closest('[data-save]');
   if (save) { e.preventDefault(); toggleSave(rendered[+save.dataset.save]); }
 });
-$('refresh').addEventListener('click', () => { load(true); loadCal(); loadMarkets(); });
+$('refresh').addEventListener('click', () => { load(true); loadCal(); loadMarkets(); loadMatch(); });
+document.addEventListener('visibilitychange', () => {   // check the score at once on return, rest while in the background
+  if (document.visibilityState === 'visible') loadMatch(); else clearTimeout(match.timer);
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.data && Date.now() - Date.parse(state.data.updated) > 5 * 60000) { load(true); loadCal(); loadMarkets(); }
 });
@@ -276,6 +364,7 @@ render();
 load(false);
 loadCal();
 loadMarkets();
+loadMatch();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => reg.update());
   // when a new version of the app arrives, switch to it straight away
